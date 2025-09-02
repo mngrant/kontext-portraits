@@ -1,0 +1,5 @@
+# Ignore directories
+input/
+output/
+processed/
+venv/
