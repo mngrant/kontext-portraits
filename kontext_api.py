@@ -59,6 +59,8 @@ async def generate_and_poll(session, api_key, endpoint_type, img_str, prompt, ou
     print(f"{generation_prefix} Request ID: {request_id}")
     print(f"{generation_prefix} Polling for result...")
 
+    await asyncio.sleep(2)
+
     poll_url = f'{API_URL}/get_result'
     params = {'id': request_id}
     
@@ -70,7 +72,10 @@ async def generate_and_poll(session, api_key, endpoint_type, img_str, prompt, ou
         try:
             async with session.get(poll_url, headers=headers, params=params, timeout=30) as poll_resp:
                 if poll_resp.status != 200:
-                    print(f"{generation_prefix} ERROR: Polling failed. Status: {poll_resp.status}, Response: {await poll_resp.text()}")
+                    if poll_resp.status == 404:
+                        print(f"{generation_prefix} WARN: Task not found. It might still be processing. Retrying...")
+                    else:
+                        print(f"{generation_prefix} ERROR: Polling failed. Status: {poll_resp.status}, Response: {await poll_resp.text()}")
                     continue
                 result = await poll_resp.json()
         except asyncio.TimeoutError:
@@ -111,6 +116,9 @@ async def generate_and_poll(session, api_key, endpoint_type, img_str, prompt, ou
                 print(f"{generation_prefix} ERROR: No result URL found.")
             return
         elif status in ["Processing", "Queued", "Pending"]:
+            continue
+        elif status == "Task not found":
+            print(f"{generation_prefix} WARN: Task not found. It might still be processing. Retrying...")
             continue
         else:
             print(f"{generation_prefix} ERROR: Unexpected status or error: {result}")
