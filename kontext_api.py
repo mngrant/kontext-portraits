@@ -18,7 +18,7 @@ def encode_image(image_path):
     image.save(buffered, format="JPEG")
     return base64.b64encode(buffered.getvalue()).decode()
 
-async def generate_and_poll(session, api_key, endpoint_type, img_str, prompt, out_base, gen_idx=0, count=1, seed=None, aspect_ratio=None, output_format=None):
+async def generate_and_poll(session, semaphore, api_key, endpoint_type, img_str, prompt, out_base, gen_idx=0, count=1, seed=None, aspect_ratio=None, output_format=None, total_timeout=300):
     """Submit a generation request and poll for the result with exponential backoff."""
     headers = {
         'accept': 'application/json',
@@ -40,16 +40,22 @@ async def generate_and_poll(session, api_key, endpoint_type, img_str, prompt, ou
     
     generation_prefix = f"[Generation {gen_idx+1}]" if count > 1 else ""
 
-    try:
-        print(f"{generation_prefix} Submitting request...")
-        async with session.post(url, headers=headers, json=payload, timeout=30) as resp:
-            if resp.status != 200:
-                print(f"{generation_prefix} ERROR: Failed to submit request. Status: {resp.status}, Response: {await resp.text()}")
-                return
-            response = await resp.json()
-    except asyncio.TimeoutError:
-        print(f"{generation_prefix} ERROR: Request timed out.")
-        return
+    async with semaphore:
+        try:
+            print(f"{generation_prefix} Submitting request...")
+            async with session.post(url, headers=headers, json=payload, timeout=30) as resp:
+                if resp.status == 429:
+                    print(f"{generation_prefix} WARN: Rate limit exceeded. Retrying after 10 seconds...")
+                    await asyncio.sleep(10)
+                    return await generate_and_poll(session, semaphore, api_key, endpoint_type, img_str, prompt, out_base, gen_idx, count, seed, aspect_ratio, output_format, total_timeout)
+                
+                if resp.status != 200:
+                    print(f"{generation_prefix} ERROR: Failed to submit request. Status: {resp.status}, Response: {await resp.text()}")
+                    return
+                response = await resp.json()
+        except asyncio.TimeoutError:
+            print(f"{generation_prefix} ERROR: Request timed out.")
+            return
 
     request_id = response.get("id")
     if not request_id:
@@ -59,15 +65,18 @@ async def generate_and_poll(session, api_key, endpoint_type, img_str, prompt, ou
     print(f"{generation_prefix} Request ID: {request_id}")
     print(f"{generation_prefix} Polling for result...")
 
-    await asyncio.sleep(2)
-
     poll_url = f'{API_URL}/get_result'
     params = {'id': request_id}
     
-    max_attempts = 10
+    start_time = asyncio.get_event_loop().time()
     base_delay = 1.5
-    for attempt in range(max_attempts):
-        await asyncio.sleep(base_delay * (2 ** attempt))
+    while True:
+        if asyncio.get_event_loop().time() - start_time > total_timeout:
+            print(f"{generation_prefix} ERROR: Polling timed out after {total_timeout} seconds.")
+            return
+
+        await asyncio.sleep(base_delay)
+        base_delay = min(base_delay * 1.2, 20) # Exponential backoff with a max delay of 20 seconds
         
         try:
             async with session.get(poll_url, headers=headers, params=params, timeout=30) as poll_resp:
@@ -123,5 +132,3 @@ async def generate_and_poll(session, api_key, endpoint_type, img_str, prompt, ou
         else:
             print(f"{generation_prefix} ERROR: Unexpected status or error: {result}")
             return
-            
-    print(f"{generation_prefix} ERROR: Polling timed out after {max_attempts} attempts.")
