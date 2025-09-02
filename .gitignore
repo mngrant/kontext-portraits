@@ -92,3 +92,4 @@ venv.bak/
 input/
 output/
 processed/
+venv/
