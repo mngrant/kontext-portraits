@@ -1,0 +1,8 @@
+{
+    "default": {
+        "prompt": "A waist-up portrait of a person in a studio setting with a bright, seamless light cyan background; the subject is centered in frame, facing forward. Retain the clothing, facial features, and hairstyle of the subject. illuminated only by bold magenta light from camera right and cool blue light from camera left, creating high contrast with soft falloff that wraps around the clothing and hair; shallow depth of field, smooth bokeh in the background; cinematic, editorial, vibrant, polished, moody, professional studio portrait. Professional studio portrait with dramatic two-tone lighting and proper exposure.",
+        "seed": 12345,
+        "aspect_ratio": "3:2",
+        "output_format": "jpeg"
+    }
+}

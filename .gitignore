@@ -93,3 +93,5 @@ input/
 output/
 processed/
 venv/
+
+original_prompt.json

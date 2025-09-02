@@ -1,77 +1,89 @@
-# Kontext Sample Image Generator
+# Kontext Image Generator
 
-This repository provides a Python script to generate stylized portrait images using the BFL Kontext API. The script supports concurrent generation of multiple images and saves results to an output directory.
+This repository provides a Python script to generate stylized portrait images using the BFL Kontext API. The script supports concurrent generation of multiple images, custom prompts, and robust polling for results.
 
 ## Features
 
-- **Easy-to-edit prompt** for creative control.
-- **Concurrent generation** of multiple images using `asyncio` and `aiohttp`.
-- **Automatic polling** for results and image download.
-- **Batch mode:** If no input image is specified, all images in the `input` directory are processed.
-- **Processed management:** After processing, input images are moved to the `processed` directory.
-- **Output management:** Images are saved in an `output` subdirectory with unique filenames and `.jpg` extension.
-- **Helper text and usage instructions** for ease of use.
+- **Style Management:** Define and manage different "brand styles" in a `styles.json` file. Each style can have its own prompt, seed, aspect ratio, and other parameters.
+- **Robust API Interaction:** The `kontext_api.py` module provides a centralized and robust way to interact with the BFL Kontext API.
+- **Efficient Polling:** The polling mechanism now uses a timeout and exponential backoff to efficiently and politely check for results.
+- **Improved Error Handling:** The scripts now have more specific error handling for different API responses and network issues.
+- **Concurrent Generation:** Generate multiple images concurrently using `asyncio` and `aiohttp`.
+- **Batch Processing:** Process all images in a specified input directory.
+- **File Management:** Processed input images are moved to a `processed` directory to avoid reprocessing.
+- **Flexible Output:** Output images are saved with unique filenames to avoid overwriting.
+- **User-Friendly CLI:** A user-friendly command-line interface with clear help messages.
 
 ## Requirements
 
 - Python 3.7+
-- [aiohttp](https://pypi.org/project/aiohttp/)
-- [Pillow](https://pypi.org/project/Pillow/)
+- aiohttp
+- Pillow
+- requests
 
 Install dependencies with:
 
 ```bash
-pip install aiohttp Pillow
+pip install -r requirements.txt
 ```
 
 ## Setup
 
-1. **Set your API key** as an environment variable:
+1.  **Set your API key** as an environment variable:
 
     ```bash
     export BFL_API_KEY=your_api_key_here
     ```
 
-2. **Prepare your input image(s):**
+2.  **Prepare your input image(s):**
     - For single image mode, provide a JPEG or PNG file path as an argument.
     - For batch mode, place images in the `input` directory (create it if it doesn't exist).
+
+3.  **Configure your styles:**
+    - Edit the `styles.json` file to define your brand styles. You can add as many styles as you want. Each style should have a unique name and can include a `prompt`, `seed`, `aspect_ratio`, and `output_format`.
 
 ## Usage
 
 ```bash
-python kontext_sample.py <input_image_path> [--count N] [--max]
+python kontext.py [input] [--style STYLE] [--prompt PROMPT] [--count COUNT] [--seed SEED] [--aspect_ratio ASPECT_RATIO] [--output_format OUTPUT_FORMAT]
 ```
 
-- `<input_image_path>`: Path to your input image file. If omitted, all images in the `input` directory will be processed.
-- `--count N`: (Optional) Number of images to generate per input (default: 1).
-- `--max`: (Optional) Use the "max" endpoint instead of the default "pro".
+-   `input`: Path to the input image file or directory. If omitted, it will process all images in the `input` directory.
+-   `--style`: The style to use from `styles.json` (default: `default`).
+-   `--prompt`: Override the prompt from the selected style.
+-   `--count`: Number of images to generate per input (default: 1).
+-   `--seed`: Seed for the generation. Overrides the seed from the style.
+-   `--aspect_ratio`: Aspect ratio of the output image. Overrides the aspect ratio from the style.
+-   `--output_format`: Output format of the image (jpeg or png). Overrides the output format from the style.
 
 **Examples:**
 
-Generate 3 images from a single file:
+Generate an image using the default style:
 ```bash
-python kontext_sample.py myphoto.jpg --count 3
+python kontext.py myphoto.jpg
 ```
 
-Batch process all images in the `input` directory:
+Generate 3 images using the "dramatic" style:
 ```bash
-python kontext_sample.py --count 2
+python kontext.py myphoto.jpg --style dramatic --count 3
 ```
 
-Use the "max" endpoint:
+Batch process all images in the `input` directory with a custom prompt:
 ```bash
-python kontext_sample.py myphoto.jpg --max
+python kontext.py --prompt "A photo of a person in a futuristic city"
 ```
 
-## Output
+## Troubleshooting
 
-- Generated images are saved in the `output` directory with the original basename and `.jpg` extension.
-- If a file with the same name exists, a number is appended to avoid overwriting.
-- When using the `input` directory, processed images are moved to the `processed` directory.
+-   **`BFL_API_KEY not set`:** Make sure you have set the `BFL_API_KEY` environment variable correctly.
+-   **`styles.json not found`:** Make sure you have a `styles.json` file in the same directory as the script.
+-   **`Style not found`:** Make sure the style you are trying to use is defined in `styles.json`.
+-   **`No input image specified`:** Make sure you provide an input image or that the `input` directory exists and contains images.
+-   **`Request timed out`:** Your network connection might be slow or the API might be under heavy load. Try again later.
 
-## Customization
+## Contributing
 
-- Edit the `PROMPT` variable in `kontext_sample.py` to change the creative prompt sent to the API.
+Contributions are welcome! Please feel free to submit a pull request or open an issue.
 
 ## License
 
