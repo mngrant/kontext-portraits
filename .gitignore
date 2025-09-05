@@ -81,6 +81,20 @@ ENV/
 env.bak/
 venv.bak/
 
+# System files
+.DS_Store
+Thumbs.db
+.Spotlight-V100
+.Trashes
+.AppleDouble
+.LSOverride
+
+# MyPy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+
 # IDE / Editor specific
 .idea/
 .vscode/
@@ -93,5 +107,5 @@ input/
 output/
 processed/
 venv/
-
+bluemagenta/
 original_prompt.json

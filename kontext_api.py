@@ -123,6 +123,7 @@ async def generate_and_poll(session, semaphore, api_key, endpoint_type, img_str,
                     print(f"{generation_prefix} ERROR: Image download timed out.")
             else:
                 print(f"{generation_prefix} ERROR: No result URL found.")
+            await asyncio.sleep(1) # Add a 1-second delay after a job is complete
             return
         elif status in ["Processing", "Queued", "Pending"]:
             continue

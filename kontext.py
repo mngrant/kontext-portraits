@@ -43,15 +43,16 @@ async def process_image(session, semaphore, api_key, endpoint_type, prompt, seed
 async def main():
     parser = argparse.ArgumentParser(description="Kontext Image Generator")
     parser.add_argument("input", nargs='?', default=None, help="Path to the input image file or directory.")
-    parser.add_argument("--style", default="default", help="The style to use from styles.json.")
-    parser.add_argument("--prompt", default=None, help="Override the prompt from the selected style.")
-    parser.add_argument("--count", type=int, default=1, help="Number of images to generate per input.")
-    parser.add_argument("--seed", type=int, default=None, help="Seed for the generation.")
-    parser.add_argument("--random_seed", action="store_true", help="Use a random seed for each generation if count > 1.")
-    parser.add_argument("--aspect_ratio", default=None, help="Aspect ratio of the output image.")
-    parser.add_argument("--output_format", default=None, help="Output format of the image (jpeg or png).")
-    parser.add_argument("--endpoint_type", default="pro", help="The endpoint type to use (e.g., pro, max).")
-    parser.add_argument("--timeout", type=int, default=300, help="Polling timeout in seconds.")
+    parser.add_argument("-st", "--style", default="default", help="The style to use from styles.json.")
+    parser.add_argument("-p", "--prompt", default=None, help="Override the prompt from the selected style.")
+    parser.add_argument("-ap", "--append_prompt", default=None, help="A string to append to the end of the prompt.")
+    parser.add_argument("-c", "--count", type=int, default=1, help="Number of images to generate per input.")
+    parser.add_argument("-s", "--seed", type=int, default=None, help="Seed for the generation.")
+    parser.add_argument("-rs", "--random_seed", action="store_true", help="Use a random seed for each generation if count > 1.")
+    parser.add_argument("-ar", "--aspect_ratio", default=None, help="Aspect ratio of the output image.")
+    parser.add_argument("-of", "--output_format", default=None, help="Output format of the image (jpeg or png).")
+    parser.add_argument("--max", action="store_true", help="Use the max endpoint.")
+    parser.add_argument("-t", "--timeout", type=int, default=300, help="Polling timeout in seconds.")
 
 
     args = parser.parse_args()
@@ -74,6 +75,8 @@ async def main():
 
     # Override style with args
     prompt = args.prompt or style.get("prompt")
+    if args.append_prompt:
+        prompt = f"{prompt} {args.append_prompt}"
     seed = args.seed or style.get("seed")
     aspect_ratio = args.aspect_ratio or style.get("aspect_ratio")
     output_format = args.output_format or style.get("output_format")
@@ -117,14 +120,12 @@ async def main():
     random_seed_enabled = args.random_seed or (args.count > 1 and args.seed is None)
 
     # Set semaphore limit
-    if args.endpoint_type == "max":
-        semaphore = asyncio.Semaphore(6)
-    else:
-        semaphore = asyncio.Semaphore(24)
+    semaphore = asyncio.Semaphore(6)
+    endpoint_type = "max" if args.max else "pro"
 
     print(f"Using style: {args.style}")
     print(f"Number of generations per image: {args.count}")
-    print(f"Endpoint: flux-kontext-{args.endpoint_type}")
+    print(f"Endpoint: flux-kontext-{endpoint_type}")
     print(f"Prompt:\n{prompt}\n")
 
     async with aiohttp.ClientSession() as session:
@@ -132,7 +133,7 @@ async def main():
         for img_path in image_paths:
             print(f"\n=== Processing: {img_path} ===")
             tasks.append(
-                process_image(session, semaphore, api_key, args.endpoint_type, prompt, seed, aspect_ratio, output_format, random_seed_enabled, img_path, args.count, using_input_dir)
+                process_image(session, semaphore, api_key, endpoint_type, prompt, seed, aspect_ratio, output_format, random_seed_enabled, img_path, args.count, using_input_dir)
             )
         await asyncio.gather(*tasks)
 
