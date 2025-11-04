@@ -1,16 +1,17 @@
 # Kontext Image Generator
 
-This repository provides a Python script to generate stylized portrait images using the BFL Kontext API. The script supports concurrent generation of multiple images, custom prompts, and robust polling for results.
+This repository provides a Python script to generate stylized portrait images using the BFL Kontext API. The script supports concurrent generation of multiple images, custom prompts, job persistence, and robust polling for results.
 
 ## Features
 
 - **Style Management:** Define and manage different "brand styles" in a `styles.json` file. Each style can have its own prompt, seed, aspect ratio, and other parameters.
-- **Robust API Interaction:** The `kontext_api.py` module provides a centralized and robust way to interact with the BFL Kontext API.
-- **Efficient Polling:** The polling mechanism now uses a timeout and exponential backoff to efficiently and politely check for results.
+- **Robust API Interaction:** The `kontext_api.py` module follows Black Forest Labs API guidance, including polite retry handling and a descriptive user-agent.
+- **Persistent Job Tracking:** Every request is recorded in `job_tracker.json`, making it easy to resume unfinished generations after an interruption.
+- **Efficient Polling:** The polling mechanism uses configurable timeouts and exponential backoff to efficiently and politely check for results.
 - **Improved Error Handling:** The scripts now have more specific error handling for different API responses and network issues.
 - **Concurrent Generation:** Generate multiple images concurrently using `asyncio` and `aiohttp`.
 - **Batch Processing:** Process all images in a specified input directory.
-- **File Management:** Processed input images are moved to a `processed` directory to avoid reprocessing.
+- **File Management:** Input images stay in place until all related jobs finish, then they are safely moved to the `processed` directory to avoid reprocessing.
 - **Flexible Output:** Output images are saved with unique filenames to avoid overwriting.
 - **User-Friendly CLI:** A user-friendly command-line interface with clear help messages.
 
@@ -45,16 +46,20 @@ pip install -r requirements.txt
 ## Usage
 
 ```bash
-python kontext.py [input] [--style STYLE] [--prompt PROMPT] [--count COUNT] [--seed SEED] [--aspect_ratio ASPECT_RATIO] [--output_format OUTPUT_FORMAT]
+python kontext.py [input] [options]
 ```
 
--   `input`: Path to the input image file or directory. If omitted, it will process all images in the `input` directory.
--   `--style`: The style to use from `styles.json` (default: `default`).
--   `--prompt`: Override the prompt from the selected style.
--   `--count`: Number of images to generate per input (default: 1).
--   `--seed`: Seed for the generation. Overrides the seed from the style.
--   `--aspect_ratio`: Aspect ratio of the output image. Overrides the aspect ratio from the style.
--   `--output_format`: Output format of the image (jpeg or png). Overrides the output format from the style.
+- `input` – Optional path to a source image or directory. If omitted, the script processes everything in `./input`.
+- `--style / -st` – Style key from `styles.json` (default: `default`).
+- `--prompt / -p` – Replace the style prompt entirely.
+- `--append_prompt / -ap` – Append extra text to the resolved prompt.
+- `--count / -c` – Number of generations per source image (default: 1).
+- `--seed / -s` – Base seed to use (increments per generation when `--count` > 1).
+- `--random_seed / -rs` – Force a fresh random seed for every generation.
+- `--aspect_ratio / -ar` – Override the style aspect ratio (e.g. `16:9`).
+- `--output_format / -of` – Override the style output format (`jpeg` or `png`).
+- `--max` – Target the `flux-kontext-max` endpoint instead of `flux-kontext-pro`.
+- `--timeout / -t` – Per-job polling timeout in seconds (default: 300).
 
 **Examples:**
 
@@ -72,6 +77,18 @@ Batch process all images in the `input` directory with a custom prompt:
 ```bash
 python kontext.py --prompt "A photo of a person in a futuristic city"
 ```
+
+Resume pending work after an interruption (no need to specify inputs again):
+```bash
+python kontext.py
+```
+
+## Resuming interrupted jobs
+
+- Every generation request is persisted to `job_tracker.json`.
+- If the process stops early (network issue, manual interrupt, etc.), re-run `python kontext.py` with the same parameters (or just `python kontext.py` to pick up tracked work) and the tracker will resume polling and downloads.
+- Jobs that completed successfully are marked as `completed`; pending jobs continue polling without re-submitting the request.
+- Input files are only moved to `./processed` once all tracked jobs for that image are finished, so you can safely restart runs.
 
 ## Troubleshooting
 

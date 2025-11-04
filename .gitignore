@@ -109,3 +109,9 @@ processed/
 venv/
 bluemagenta/
 original_prompt.json
+job_tracker.json
+
+
+# System files
+.DS_Store
+Thumbs.db
